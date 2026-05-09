@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>face2face Oral Placement Test</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    font-family: Georgia, serif;
+    padding-bottom: 60px;
+    color: #eceff1;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+  /* Header */
+  .header { text-align: center; padding: 40px 20px 20px; }
+  .header-box {
+    display: inline-block;
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 30px 50px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .header-eyebrow { font-size: 13px; letter-spacing: 5px; color: #90caf9; text-transform: uppercase; margin-bottom: 8px; }
+  .header-title { font-size: clamp(22px,5vw,38px); color: #fff; font-weight: 700; line-height: 1.2; }
+  .header-sub { margin-top: 10px; color: #b0bec5; font-size: 15px; }
+
+  /* Filters */
+  .filters { display: flex; justify-content: center; gap: 10px; padding: 20px 20px 10px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 8px 22px; border-radius: 30px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    transition: all 0.2s; background: rgba(255,255,255,0.1); color: #ccc; letter-spacing: 0.5px;
+  }
+  .filter-btn.active { background: #e91e63; color: #fff; }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px; padding: 16px 20px;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px; padding: 20px;
+    cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .card:hover { transform: translateY(-4px); background: rgba(255,255,255,0.1); }
+  .card-badge {
+    position: absolute; top: 14px; right: 14px;
+    color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px; letter-spacing: 0.5px;
+  }
+  .card-topic { color: #78909c; font-size: 12px; margin-bottom: 6px; font-style: italic; }
+  .card-question { color: #eceff1; font-size: 15px; line-height: 1.5; padding-right: 40px; }
+  .card-cta { margin-top: 14px; display: flex; align-items: center; gap: 6px; color: #90caf9; font-size: 13px; }
+
+  /* Modal overlay */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 20px; backdrop-filter: blur(4px);
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: linear-gradient(160deg, #1c2a4a, #0d1b35);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px; padding: 32px 28px;
+    max-width: 560px; width: 100%; max-height: 90vh;
+    overflow-y: auto; position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    font-size: 18px; line-height: 34px; text-align: center;
+  }
+  .modal-tags { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tag-level { color: #fff; font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: 700; }
+  .tag-topic { background: rgba(255,255,255,0.1); color: #ccc; font-size: 12px; padding: 4px 12px; border-radius: 20px; }
+
+  /* Section label */
+  .section-label { color: #90caf9; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+
+  /* Question box */
+  .question-box { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; }
+  .question-text { color: #fff; font-size: 18px; line-height: 1.5; font-weight: 500; }
+  .btn-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .voice-badge { font-size: 11px; color: #78909c; background: rgba(255,255,255,0.06); padding: 3px 10px; border-radius: 20px; }
+
+  /* Buttons */
+  .btn {
+    border: none; cursor: pointer; font-family: inherit;
+    padding: 8px 16px; border-radius: 20px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;
+    color: #fff;
+  }
+  .btn-q { background: rgba(255,255,255,0.1); }
+  .btn-q.playing { background: #1565c0; }
+  .btn-ans { background: rgba(233,30,99,0.2); border: 1px solid #e91e63 !important; color: #f48fb1; border: none; }
+  .btn-ans.playing { background: #880e4f; }
+  .btn-record {
+    background: #2e7d32; border: none; color: #fff;
+    padding: 12px 28px; border-radius: 30px; font-size: 15px;
+    font-weight: 700; width: 100%; cursor: pointer; transition: all 0.2s;
+    letter-spacing: 0.5px; font-family: inherit;
+  }
+  .btn-record.listening { background: #c62828; }
+
+  /* Answer selector */
+  .answer-section { margin-bottom: 8px; }
+  .answer-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 6px 16px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.2);
+    background: transparent; color: #fff; cursor: pointer; font-size: 13px;
+    font-weight: 600; font-family: inherit; transition: all 0.2s;
+  }
+  .tab-btn.active { border-color: #e91e63; background: #e91e63; }
+  .answer-box { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 16px 18px; }
+  .answer-en { color: #eceff1; font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+  .answer-es { color: #78909c; font-size: 13px; line-height: 1.5; font-style: italic; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+
+  /* STT section */
+  .stt-section { margin-top: 22px; background: rgba(255,255,255,0.05); border-radius: 14px; padding: 18px; }
+  .listening-indicator { text-align: center; margin-top: 10px; color: #ef9a9a; font-size: 13px; animation: pulse 1s infinite; }
+  .transcript-box { margin-top: 14px; }
+  .transcript-label { color: #b0bec5; font-size: 12px; margin-bottom: 6px; }
+  .transcript-text { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px; color: #eceff1; font-size: 14px; line-height: 1.5; font-style: italic; }
+  .score-section { margin-top: 16px; text-align: center; }
+  .score-meta { font-size: 13px; color: #b0bec5; margin-bottom: 6px; }
+  .score-bar-track { position: relative; height: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+  .score-bar-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 10px; transition: width 0.8s ease; }
+  .score-num { font-size: 32px; font-weight: 700; }
+  .score-label { font-size: 16px; margin-top: 4px; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-box">
+    <div class="header-eyebrow">face2face Cambridge</div>
+    <h1 class="header-title">Oral Placement Test</h1>
+    <p class="header-sub">Practica • Escucha • Responde</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters" id="filters">
+  <button class="filter-btn active" data-level="All" onclick="setFilter(this)">Todos</button>
+  <button class="filter-btn" data-level="A1/A2" onclick="setFilter(this)">CEF A1/A2</button>
+  <button class="filter-btn" data-level="B1" onclick="setFilter(this)">CEF B1</button>
+  <button class="filter-btn" data-level="B2" onclick="setFilter(this)">CEF B2</button>
+</div>
+
+<!-- Card Grid -->
+<div class="grid" id="grid"></div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+
+    <div class="modal-tags" id="modal-tags"></div>
+
+    <!-- Question -->
+    <div class="question-box">
+      <div class="section-label">Pregunta</div>
+      <div class="question-text" id="modal-question"></div>
+      <div class="btn-row">
+        <button class="btn btn-q" id="btn-speak-q" onclick="speakQ()">🔊 Escuchar pregunta</button>
+        <span class="voice-badge" id="voice-badge"></span>
+      </div>
+    </div>
+
+    <!-- Answer tabs -->
+    <div class="answer-section">
+      <div class="section-label">Respuesta sugerida</div>
+      <div class="answer-tabs" id="answer-tabs"></div>
+      <div class="answer-box">
+        <div class="answer-en" id="answer-en"></div>
+        <div class="answer-es" id="answer-es"></div>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn btn-ans" id="btn-speak-ans" onclick="toggleSpeakAns()">🔊 Escuchar respuesta</button>
+      </div>
+    </div>
+
+    <!-- STT -->
+    <div class="stt-section">
+      <div class="section-label">Tu respuesta (voz)</div>
+      <button class="btn-record" id="btn-record" onclick="toggleListening()">🎤 Hablar ahora</button>
+      <div class="listening-indicator" id="listening-indicator" style="display:none">🔴 Escuchando...</div>
+      <div class="transcript-box" id="transcript-box" style="display:none">
+        <div class="transcript-label">Lo que dijiste:</div>
+        <div class="transcript-text" id="transcript-text"></div>
+      </div>
+      <div class="score-section" id="score-section" style="display:none">
+        <div class="score-meta">Similitud con la respuesta sugerida</div>
+        <div class="score-bar-track"><div class="score-bar-fill" id="score-bar"></div></div>
+        <div class="score-num" id="score-num"></div>
+        <div class="score-label" id="score-label"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id:1,  q:"What's your name? How do you spell it?",                                       level:"A1/A2", topic:"Personal Info",   answers:[
+    {en:"My name is Maria. M-A-R-I-A. Nice to meet you!",                                                     es:"Me llamo María. M-A-R-I-A. ¡Encantado de conocerte!"},
+    {en:"I'm Carlos. That's C-A-R-L-O-S. People often misspell it.",                                          es:"Soy Carlos. Es C-A-R-L-O-S. La gente suele escribirlo mal."},
+    {en:"My name is Ana. A-N-A. It's a short name, easy to spell!",                                           es:"Me llamo Ana. A-N-A. Es un nombre corto, ¡fácil de deletrear!"}]},
+  { id:2,  q:"Where are you from?",                                                           level:"A1/A2", topic:"Personal Info",   answers:[
+    {en:"I'm from Spain, from a city called Seville in the south.",                                            es:"Soy de España, de una ciudad llamada Sevilla en el sur."},
+    {en:"I come from Mexico. I'm Mexican. It's a beautiful country.",                                          es:"Vengo de México. Soy mexicano/a. Es un país hermoso."},
+    {en:"I'm from Argentina, from Buenos Aires, the capital city.",                                            es:"Soy de Argentina, de Buenos Aires, la capital."}]},
+  { id:3,  q:"What do you do? Do you work or are you a student?",                             level:"A1/A2", topic:"Jobs",            answers:[
+    {en:"I'm a student. I study engineering at the university.",                                                es:"Soy estudiante. Estudio ingeniería en la universidad."},
+    {en:"I work as a teacher. I teach children at a primary school.",                                          es:"Trabajo como profesor/a. Enseño a niños en una escuela primaria."},
+    {en:"I work in an office. I'm an accountant for a small company.",                                         es:"Trabajo en una oficina. Soy contable para una pequeña empresa."}]},
+  { id:4,  q:"Describe a typical day in your life.",                                          level:"A1/A2", topic:"Daily Routine",   answers:[
+    {en:"I usually wake up at seven, have breakfast, and then go to work by bus. I finish at five and cook dinner at home.", es:"Normalmente me despierto a las siete, desayuno y luego voy al trabajo en autobús. Termino a las cinco y cocino en casa."},
+    {en:"My day starts early. I go to university in the morning, have lunch with friends, and study in the afternoon.",     es:"Mi día empieza temprano. Voy a la universidad por la mañana, almuerzo con amigos y estudio por la tarde."},
+    {en:"I get up at eight, take a shower, and have coffee. Then I work from home until six o'clock.",                      es:"Me levanto a las ocho, me ducho y tomo café. Luego trabajo desde casa hasta las seis."}]},
+  { id:5,  q:"Tell me about your hobbies.",                                                   level:"A1/A2", topic:"Free Time",       answers:[
+    {en:"I really enjoy reading books, especially thrillers. I also like going for walks at the weekend.",     es:"Me encanta leer libros, especialmente thrillers. También me gusta dar paseos los fines de semana."},
+    {en:"I love playing football with my friends. We play every Saturday morning.",                             es:"Me encanta jugar al fútbol con mis amigos. Jugamos todos los sábados por la mañana."},
+    {en:"My hobbies are cooking and watching films. I try new recipes every week.",                             es:"Mis aficiones son cocinar y ver películas. Pruebo recetas nuevas cada semana."}]},
+  { id:6,  q:"What kinds of films and music do you like?",                                    level:"A1/A2", topic:"Likes/Dislikes",  answers:[
+    {en:"I love action films and I listen to pop and rock music. I don't really like horror films.",           es:"Me encantan las películas de acción y escucho música pop y rock. No me gustan mucho las películas de terror."},
+    {en:"I prefer comedies. For music, I listen to Latin music, especially salsa and reggaeton.",              es:"Prefiero las comedias. En música, escucho música latina, especialmente salsa y reggaeton."},
+    {en:"I enjoy science fiction films. I like jazz and classical music when I'm studying or working.",        es:"Disfruto las películas de ciencia ficción. Me gusta el jazz y la música clásica cuando estudio o trabajo."}]},
+  { id:7,  q:"When did you start learning English?",                                          level:"A1/A2", topic:"Past Events",    answers:[
+    {en:"I started learning English when I was ten years old, at school. It was my favourite subject.",        es:"Empecé a aprender inglés cuando tenía diez años, en el colegio. Era mi asignatura favorita."},
+    {en:"I began studying English five years ago. I took evening classes after work.",                         es:"Empecé a estudiar inglés hace cinco años. Tomaba clases nocturnas después del trabajo."},
+    {en:"I started about three years ago because I needed it for my job. It was difficult at first.",          es:"Empecé hace unos tres años porque lo necesitaba para mi trabajo. Al principio fue difícil."}]},
+  { id:8,  q:"What can you do in English? And what can't you do very well?",                  level:"A1/A2", topic:"Abilities",       answers:[
+    {en:"I can have basic conversations and understand simple texts. But I can't follow fast speakers or understand films without subtitles.", es:"Puedo mantener conversaciones básicas y entender textos sencillos. Pero no puedo seguir a hablantes rápidos ni entender películas sin subtítulos."},
+    {en:"I can write emails and read articles in English. I can't speak fluently yet — I make grammar mistakes.", es:"Puedo escribir correos electrónicos y leer artículos en inglés. Todavía no puedo hablar con fluidez — cometo errores gramaticales."},
+    {en:"I can understand most of what people say to me. Writing is harder — I can't always express complex ideas.", es:"Puedo entender la mayor parte de lo que me dicen. Escribir es más difícil — no siempre puedo expresar ideas complejas."}]},
+  { id:9,  q:"How often do you use English in your normal life?",                             level:"A1/A2", topic:"Frequency",       answers:[
+    {en:"I use English almost every day at work. I read emails and sometimes have meetings in English.",       es:"Uso el inglés casi todos los días en el trabajo. Leo correos electrónicos y a veces tengo reuniones en inglés."},
+    {en:"I use English occasionally, maybe twice a week. I watch series in English and sometimes chat online.", es:"Uso el inglés ocasionalmente, quizás dos veces por semana. Veo series en inglés y a veces chateo online."},
+    {en:"I don't use it very often in my daily life, so that's why I want to improve. Maybe once or twice a month.", es:"No lo uso muy a menudo en mi vida diaria, por eso quiero mejorar. Quizás una o dos veces al mes."}]},
+  { id:10, q:"Tell me about the last exam you did, in English or any other subject.",         level:"A1/A2", topic:"Exams",           answers:[
+    {en:"The last exam I did was a maths test at university. I studied hard and I passed, but it was really stressful.", es:"El último examen que hice fue una prueba de matemáticas en la universidad. Estudié mucho y aprobé, pero fue muy estresante."},
+    {en:"I took an English exam last year. I did reading, writing and listening. I was very nervous but I got a good mark.", es:"Hice un examen de inglés el año pasado. Hice lectura, escritura y comprensión auditiva. Estaba muy nervioso/a pero saqué buena nota."},
+    {en:"My last exam was a driving test. I failed the first time but I passed on my second attempt.",         es:"Mi último examen fue el de conducir. La primera vez lo suspendí pero a la segunda lo aprobé."}]},
+  { id:13, q:"Let's talk about your friends. How often do you normally see them?",           level:"B1",    topic:"Friends",         answers:[
+    {en:"I see my close friends about once a week, usually at the weekend. During the week we mostly chat on WhatsApp.", es:"Veo a mis amigos cercanos una vez por semana aproximadamente, generalmente el fin de semana. Entre semana chateamos por WhatsApp."},
+    {en:"I meet some friends regularly after work, maybe two or three times a week. Others I only see on special occasions.", es:"Quedo con algunos amigos regularmente después del trabajo, quizás dos o tres veces por semana. A otros solo los veo en ocasiones especiales."},
+    {en:"I don't see my friends as often as I'd like — maybe once or twice a month because everyone is very busy.", es:"No veo a mis amigos tan a menudo como me gustaría — quizás una o dos veces al mes porque todos están muy ocupados."}]},
+  { id:16, q:"Tell me about your best friend. What is he or she like?",                      level:"B1",    topic:"People",          answers:[
+    {en:"My best friend is very outgoing and funny. She always makes me laugh and is incredibly supportive when I have problems.", es:"Mi mejor amiga es muy extrovertida y divertida. Siempre me hace reír y es increíblemente solidaria cuando tengo problemas."},
+    {en:"My best friend is quite introverted but very loyal and honest. He's the kind of person who tells you the truth even when it's hard.", es:"Mi mejor amigo es bastante introvertido pero muy leal y honesto. Es el tipo de persona que te dice la verdad aunque sea difícil."},
+    {en:"She is warm, creative and very intelligent. We met at university and have been friends for over ten years.", es:"Es cálida, creativa y muy inteligente. Nos conocimos en la universidad y llevamos más de diez años siendo amigas."}]},
+  { id:20, q:"How do you think your country/town will change in the next 20 years?",         level:"B1",    topic:"Future",          answers:[
+    {en:"I think there will be more technology in everyday life. Cities will be smarter and public transport will improve significantly.", es:"Creo que habrá más tecnología en la vida cotidiana. Las ciudades serán más inteligentes y el transporte público mejorará significativamente."},
+    {en:"I believe the population will grow and more buildings will be constructed. Hopefully green spaces won't disappear.", es:"Creo que la población crecerá y se construirán más edificios. Espero que los espacios verdes no desaparezcan."},
+    {en:"I think the economy will change a lot. Many jobs will be done by machines, so people will need different skills.", es:"Creo que la economía cambiará mucho. Muchos trabajos los harán las máquinas, así que la gente necesitará habilidades diferentes."}]},
+  { id:21, q:"What advice would you give to someone visiting your country/town?",            level:"B1",    topic:"Advice",          answers:[
+    {en:"I'd suggest visiting in spring when the weather is pleasant. You should try the local food and avoid tourist restaurants.", es:"Sugeriría visitar en primavera cuando el clima es agradable. Deberías probar la comida local y evitar los restaurantes turísticos."},
+    {en:"If I were you, I'd learn a few basic phrases in the local language. People really appreciate it when you make the effort.", es:"Si fuera tú, aprendería algunas frases básicas en el idioma local. La gente aprecia mucho que hagas el esfuerzo."},
+    {en:"You should use public transport — it's cheap and efficient. Also, be careful with your belongings in crowded places.", es:"Deberías usar el transporte público — es barato y eficiente. Además, cuida tus pertenencias en lugares concurridos."}]},
+  { id:28, q:"Tell me about a book you've read recently, in English or in your own language.", level:"B2",  topic:"Books",           answers:[
+    {en:"I recently read a historical novel set during the Second World War. It was gripping and gave me a new perspective on that period.", es:"Recientemente leí una novela histórica ambientada durante la Segunda Guerra Mundial. Era apasionante y me dio una nueva perspectiva sobre ese período."},
+    {en:"I've just finished a self-help book about productivity. Some ideas were useful, though a few seemed obvious.",                    es:"Acabo de terminar un libro de autoayuda sobre productividad. Algunas ideas eran útiles, aunque algunas parecían obvias."},
+    {en:"I read a science fiction novel last month. The story was set on Mars and explored themes of isolation and survival.",              es:"Leí una novela de ciencia ficción el mes pasado. La historia se desarrollaba en Marte y exploraba temas de aislamiento y supervivencia."}]},
+  { id:31, q:"We hear a lot about globalisation nowadays. What are your opinions about globalisation?", level:"B2", topic:"Global Issues", answers:[
+    {en:"I think globalisation has brought many economic benefits, but it has also increased inequality between rich and poor countries.", es:"Creo que la globalización ha traído muchos beneficios económicos, pero también ha aumentado la desigualdad entre países ricos y pobres."},
+    {en:"On one hand, globalisation connects cultures and creates opportunities. On the other, it can threaten local traditions and small businesses.", es:"Por un lado, la globalización conecta culturas y crea oportunidades. Por otro, puede amenazar las tradiciones locales y los pequeños negocios."},
+    {en:"It's a complex issue. Globalisation has made goods cheaper and boosted trade, but the environmental cost has been enormous.", es:"Es un tema complejo. La globalización ha abaratado los bienes y ha impulsado el comercio, pero el coste medioambiental ha sido enorme."}]},
+  { id:32, q:"Tell me about a film you've seen recently. Did you enjoy it? Why (not)?",      level:"B2",    topic:"Entertainment",   answers:[
+    {en:"I watched a documentary about climate change last week. It was eye-opening, though quite disturbing. I'd highly recommend it.", es:"Vi un documental sobre el cambio climático la semana pasada. Fue revelador, aunque bastante perturbador. Lo recomendaría ampliamente."},
+    {en:"I saw a comedy last weekend. It was entertaining but not particularly original — typical Hollywood formula.",                   es:"Vi una comedia el fin de semana pasado. Era entretenida pero no especialmente original — la típica fórmula de Hollywood."},
+    {en:"I recently watched an international film with subtitles. The storyline was complex but the acting was exceptional.",            es:"Recientemente vi una película internacional con subtítulos. El argumento era complejo pero la actuación era excepcional."}]}
+];
+
+const LEVEL_COLORS = {
+  "A1/A2": { badge: "#43a047" },
+  "B1":    { badge: "#1e88e5" },
+  "B2":    { badge: "#e91e63" }
+};
+
+const PREFERRED_VOICES = [
+  "Samantha","Karen","Daniel","Moira","Rishi",
+  "Aria","Jenny","Guy","Emma","Brian",
+  "Google US English","Google UK English Female","Google UK English Male",
+  "en-us-x-sfg","en-us-x-iob","en-gb-x-gbd"
+];
+
+let bestVoice = null;
+let currentFilter = "All";
+let currentQ = null;
+let currentAnsIdx = 0;
+let speakingId = null;
+let recognition = null;
+let isListening = false;
+
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+  for (const pref of PREFERRED_VOICES) {
+    const v = voices.find(x => x.name.includes(pref) && x.lang.startsWith("en"));
+    if (v) { bestVoice = v; break; }
+  }
+  if (!bestVoice) bestVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en"));
+  const badge = document.getElementById("voice-badge");
+  if (badge && bestVoice) badge.textContent = "🎙 " + bestVoice.name;
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function speak(text, id, onEnd) {
+  speechSynthesis.cancel();
+  speakingId = id;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  u.rate = 0.88;
+  u.pitch = 1.0;
+  u.volume = 1.0;
+  if (bestVoice) u.voice = bestVoice;
+  u.onend = () => { speakingId = null; if (onEnd) onEnd(); };
+  u.onerror = () => { speakingId = null; if (onEnd) onEnd(); };
+  speechSynthesis.speak(u);
+}
+
+function stopSpeech() { speechSynthesis.cancel(); speakingId = null; updateSpeakBtns(); }
+
+function speakQ() {
+  if (speakingId === "q") { stopSpeech(); return; }
+  speak(currentQ.q, "q", updateSpeakBtns);
+  updateSpeakBtns();
+}
+function toggleSpeakAns() {
+  if (speakingId === "ans") { stopSpeech(); return; }
+  speak(currentQ.answers[currentAnsIdx].en, "ans", updateSpeakBtns);
+  updateSpeakBtns();
+}
+function updateSpeakBtns() {
+  const btnQ = document.getElementById("btn-speak-q");
+  const btnA = document.getElementById("btn-speak-ans");
+  if (btnQ) { btnQ.textContent = speakingId === "q" ? "🔊 Reproduciendo..." : "🔊 Escuchar pregunta"; btnQ.classList.toggle("playing", speakingId === "q"); }
+  if (btnA) { btnA.textContent = speakingId === "ans" ? "⏹ Detener" : "🔊 Escuchar respuesta"; btnA.classList.toggle("playing", speakingId === "ans"); }
+}
+
+function similarity(a, b) {
+  const clean = s => s.toLowerCase().replace(/[^a-z0-9\s]/g,"").split(/\s+/).filter(Boolean);
+  const wa = new Set(clean(a)), wb = new Set(clean(b));
+  if (!wa.size) return 0;
+  let common = 0;
+  wa.forEach(w => { if (wb.has(w)) common++; });
+  return Math.round(common / Math.max(wa.size, wb.size) * 100);
+}
+
+function toggleListening() {
+  if (isListening) { stopListening(); return; }
+  startListening();
+}
+function startListening() {
+  document.getElementById("transcript-box").style.display = "none";
+  document.getElementById("score-section").style.display = "none";
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Tu navegador no soporta reconocimiento de voz. Usa Chrome."); return; }
+  recognition = new SR();
+  recognition.lang = "en-US";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onresult = e => {
+    const t = e.results[0][0].transcript;
+    showTranscript(t);
+    showScore(similarity(t, currentQ.answers[currentAnsIdx].en));
+  };
+  recognition.onerror = () => setListeningState(false);
+  recognition.onend = () => setListeningState(false);
+  recognition.start();
+  setListeningState(true);
+}
+function stopListening() {
+  if (recognition) recognition.stop();
+  setListeningState(false);
+}
+function setListeningState(val) {
+  isListening = val;
+  const btn = document.getElementById("btn-record");
+  const ind = document.getElementById("listening-indicator");
+  btn.textContent = val ? "⏹ Detener grabación" : "🎤 Hablar ahora";
+  btn.classList.toggle("listening", val);
+  ind.style.display = val ? "block" : "none";
+}
+function showTranscript(t) {
+  document.getElementById("transcript-text").textContent = '"' + t + '"';
+  document.getElementById("transcript-box").style.display = "block";
+}
+function showScore(s) {
+  const color = s >= 70 ? "#2e7d32" : s >= 40 ? "#e65100" : "#c62828";
+  const label = s >= 70 ? "¡Excelente! 🎉" : s >= 40 ? "Bien, sigue practicando 👍" : "Sigue intentando 💪";
+  document.getElementById("score-bar").style.width = s + "%";
+  document.getElementById("score-bar").style.background = color;
+  document.getElementById("score-num").textContent = s + "%";
+  document.getElementById("score-num").style.color = color;
+  document.getElementById("score-label").textContent = label;
+  document.getElementById("score-label").style.color = color;
+  document.getElementById("score-section").style.display = "block";
+}
+
+function setFilter(btn) {
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentFilter = btn.dataset.level;
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const qs = currentFilter === "All" ? QUESTIONS : QUESTIONS.filter(q => q.level === currentFilter);
+  grid.innerHTML = qs.map(q => `
+    <div class="card" onclick="openModal(${q.id})">
+      <div class="card-badge" style="background:${LEVEL_COLORS[q.level].badge}">${q.level}</div>
+      <div class="card-topic">${q.topic}</div>
+      <div class="card-question">${q.q}</div>
+      <div class="card-cta"><span>▶</span><span>Practicar</span></div>
+    </div>
+  `).join("");
+}
+
+function openModal(id) {
+  currentQ = QUESTIONS.find(q => q.id === id);
+  currentAnsIdx = 0;
+  stopSpeech();
+  stopListening();
+  document.getElementById("transcript-box").style.display = "none";
+  document.getElementById("score-section").style.display = "none";
+
+  // Tags
+  document.getElementById("modal-tags").innerHTML = `
+    <span class="tag-level" style="background:${LEVEL_COLORS[currentQ.level].badge}">${currentQ.level}</span>
+    <span class="tag-topic">${currentQ.topic}</span>
+  `;
+  document.getElementById("modal-question").textContent = currentQ.q;
+
+  // Voice badge
+  const vb = document.getElementById("voice-badge");
+  vb.textContent = bestVoice ? "🎙 " + bestVoice.name : "";
+
+  renderTabs();
+  renderAnswer();
+  updateSpeakBtns();
+  document.getElementById("overlay").classList.add("open");
+}
+
+function renderTabs() {
+  document.getElementById("answer-tabs").innerHTML = currentQ.answers.map((_, i) => `
+    <button class="tab-btn ${i === currentAnsIdx ? 'active' : ''}" onclick="selectTab(${i})">#${i+1}</button>
+  `).join("");
+}
+
+function selectTab(i) {
+  currentAnsIdx = i;
+  stopSpeech();
+  document.getElementById("transcript-box").style.display = "none";
+  document.getElementById("score-section").style.display = "none";
+  renderTabs();
+  renderAnswer();
+  updateSpeakBtns();
+}
+
+function renderAnswer() {
+  document.getElementById("answer-en").textContent = currentQ.answers[currentAnsIdx].en;
+  document.getElementById("answer-es").textContent = currentQ.answers[currentAnsIdx].es;
+}
+
+function closeModal() {
+  stopSpeech();
+  stopListening();
+  document.getElementById("overlay").classList.remove("open");
+  currentQ = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById("overlay")) closeModal();
+}
+
+// Init
+renderGrid();
+</script>
+</body>
+</html>
